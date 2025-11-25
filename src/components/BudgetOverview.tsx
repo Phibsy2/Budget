@@ -24,6 +24,33 @@ export default function BudgetOverview({ budgets, transactions, onUpdate }: Budg
   const [formLimit, setFormLimit] = useState('');
   const [formPeriod, setFormPeriod] = useState<BudgetPeriod>('monthly');
 
+  // Einkommen berechnen
+  const income = useMemo(() => {
+    const today = new Date();
+    const monthStart = getStartOfMonth(today).toISOString().split('T')[0];
+    const monthEnd = getEndOfMonth(today).toISOString().split('T')[0];
+    const yearStart = getStartOfYear(today).toISOString().split('T')[0];
+    const yearEnd = getEndOfYear(today).toISOString().split('T')[0];
+
+    let monthly = 0;
+    let yearly = 0;
+    let total = 0;
+
+    transactions
+      .filter(t => t.type === 'income')
+      .forEach(t => {
+        total += t.amount;
+        if (t.date >= monthStart && t.date <= monthEnd) {
+          monthly += t.amount;
+        }
+        if (t.date >= yearStart && t.date <= yearEnd) {
+          yearly += t.amount;
+        }
+      });
+
+    return { monthly, yearly, total };
+  }, [transactions]);
+
   // Ausgaben pro Kategorie berechnen
   const categoryExpenses = useMemo(() => {
     const today = new Date();
@@ -58,6 +85,23 @@ export default function BudgetOverview({ budgets, transactions, onUpdate }: Budg
 
     return expenses;
   }, [transactions]);
+
+  // Hilfsfunktion: Prozent vom Einkommen
+  const getIncomePercent = (amount: number, period: BudgetPeriod): number => {
+    let relevantIncome = 0;
+    switch (period) {
+      case 'monthly':
+        relevantIncome = income.monthly;
+        break;
+      case 'yearly':
+        relevantIncome = income.yearly;
+        break;
+      case 'total':
+        relevantIncome = income.total;
+        break;
+    }
+    return relevantIncome > 0 ? (amount / relevantIncome) * 100 : 0;
+  };
 
   const openForm = (budget?: Budget) => {
     if (budget) {
@@ -252,6 +296,31 @@ export default function BudgetOverview({ budgets, transactions, onUpdate }: Budg
                     }
                   </span>
                 </div>
+
+                {/* Prozent vom Einkommen */}
+                {(() => {
+                  const spentPercent = getIncomePercent(spent, budget.period);
+                  const limitPercent = getIncomePercent(budget.limit, budget.period);
+                  const relevantIncome = budget.period === 'monthly' ? income.monthly
+                    : budget.period === 'yearly' ? income.yearly
+                    : income.total;
+
+                  if (relevantIncome > 0) {
+                    return (
+                      <div className="mt-2 pt-2 border-t border-gray-100 dark:border-gray-700">
+                        <div className="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
+                          <span>
+                            {spentPercent.toFixed(1)}% vom Einkommen ausgegeben
+                          </span>
+                          <span>
+                            Budget: {limitPercent.toFixed(1)}% vom Einkommen
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  }
+                  return null;
+                })()}
               </div>
             );
           })}

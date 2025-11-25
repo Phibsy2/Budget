@@ -4,7 +4,10 @@ export type Category =
   | 'salary' | 'freelance' | 'investment' | 'other-income'
   | 'housing' | 'food' | 'transportation' | 'utilities'
   | 'healthcare' | 'entertainment' | 'shopping' | 'education'
-  | 'other-expense';
+  | 'savings' | 'other-expense';
+
+// Typ für Spar-Ziel bei Transaktionen
+export type SavingsTargetType = 'account' | 'stock';
 
 export type RecurringFrequency = 'daily' | 'weekly' | 'monthly' | 'yearly';
 export type BudgetPeriod = 'monthly' | 'yearly' | 'total';
@@ -83,6 +86,9 @@ export interface Transaction {
   recurringId?: string;
   savingsGoalId?: string;
   transferToAccountId?: string; // Für Überträge zwischen Konten
+  // Für Spar-Transaktionen (Kategorie 'savings')
+  savingsTargetType?: SavingsTargetType; // 'account' oder 'stock'
+  savingsTargetId?: string; // ID des Ziel-Kontos oder der Aktie
 }
 
 export interface Account {
@@ -179,6 +185,7 @@ export const CATEGORIES: CategoryInfo[] = [
   { id: 'entertainment', name: 'Unterhaltung', type: 'expense', color: '#F97316', icon: 'Film' },
   { id: 'shopping', name: 'Einkaufen', type: 'expense', color: '#14B8A6', icon: 'ShoppingBag' },
   { id: 'education', name: 'Bildung', type: 'expense', color: '#6366F1', icon: 'GraduationCap' },
+  { id: 'savings', name: 'Sparen/Investieren', type: 'expense', color: '#10B981', icon: 'PiggyBank' },
   { id: 'other-expense', name: 'Sonstiges (Ausgabe)', type: 'expense', color: '#6B7280', icon: 'MoreHorizontal' },
 ];
 

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Home, ShoppingCart, Car, Zap, Heart, Film, ShoppingBag, GraduationCap, Briefcase, Laptop, TrendingUp as TrendingUpIcon, Plus } from 'lucide-react';
+import { Home, ShoppingCart, Car, Zap, Heart, Film, ShoppingBag, GraduationCap, Briefcase, Laptop, TrendingUp as TrendingUpIcon, Plus, PiggyBank } from 'lucide-react';
 import type { Category, TransactionType, Account } from '../types';
 import { getCategoriesByType } from '../types';
 import { storage } from '../storage';
@@ -28,6 +28,7 @@ const categoryIcons: Partial<Record<Category, typeof Home>> = {
   entertainment: Film,
   shopping: ShoppingBag,
   education: GraduationCap,
+  savings: PiggyBank,
   salary: Briefcase,
   freelance: Laptop,
   investment: TrendingUpIcon,

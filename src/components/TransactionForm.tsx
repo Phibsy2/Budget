@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import type { Transaction, TransactionType, Category, Account, SavingsGoal } from '../types';
+import type { Transaction, TransactionType, Category, Account, SavingsGoal, Stock, SavingsTargetType } from '../types';
 import { getCategoriesByType } from '../types';
 import { storage } from '../storage';
 import { getToday } from '../utils/analytics';
@@ -20,9 +20,12 @@ export default function TransactionForm({ transaction, onSubmit, onCancel }: Tra
   const [savingsGoalId, setSavingsGoalId] = useState(transaction?.savingsGoalId || '');
   const [isTransfer, setIsTransfer] = useState(!!transaction?.transferToAccountId);
   const [transferToAccountId, setTransferToAccountId] = useState(transaction?.transferToAccountId || '');
+  const [savingsTargetType, setSavingsTargetType] = useState<SavingsTargetType>(transaction?.savingsTargetType || 'account');
+  const [savingsTargetId, setSavingsTargetId] = useState(transaction?.savingsTargetId || '');
 
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [savingsGoals, setSavingsGoals] = useState<SavingsGoal[]>([]);
+  const [stocks, setStocks] = useState<Stock[]>([]);
 
   useEffect(() => {
     const loadedAccounts = storage.getAccounts();
@@ -33,6 +36,9 @@ export default function TransactionForm({ transaction, onSubmit, onCancel }: Tra
 
     const loadedGoals = storage.getSavingsGoals().filter(g => g.isActive);
     setSavingsGoals(loadedGoals);
+
+    const loadedStocks = storage.getStocks();
+    setStocks(loadedStocks);
   }, []);
 
   useEffect(() => {
@@ -60,6 +66,8 @@ export default function TransactionForm({ transaction, onSubmit, onCancel }: Tra
       accountId,
       savingsGoalId: savingsGoalId || undefined,
       transferToAccountId: isTransfer ? transferToAccountId : undefined,
+      savingsTargetType: category === 'savings' ? savingsTargetType : undefined,
+      savingsTargetId: category === 'savings' && savingsTargetId ? savingsTargetId : undefined,
     };
 
     if (transaction) {
@@ -151,7 +159,13 @@ export default function TransactionForm({ transaction, onSubmit, onCancel }: Tra
           <select
             id="category"
             value={category}
-            onChange={e => setCategory(e.target.value as Category)}
+            onChange={e => {
+              setCategory(e.target.value as Category);
+              // Reset savings target when changing category
+              if (e.target.value !== 'savings') {
+                setSavingsTargetId('');
+              }
+            }}
             className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
           >
             {availableCategories.map(cat => (
@@ -160,6 +174,82 @@ export default function TransactionForm({ transaction, onSubmit, onCancel }: Tra
               </option>
             ))}
           </select>
+        </div>
+      )}
+
+      {/* Sparziel-Auswahl bei Kategorie "Sparen" */}
+      {category === 'savings' && !isTransfer && (
+        <div className="space-y-3 p-3 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-800">
+          <p className="text-sm font-medium text-green-800 dark:text-green-300">
+            Wohin wird gespart?
+          </p>
+
+          {/* Typ-Auswahl */}
+          <div className="flex rounded-lg overflow-hidden border border-green-300 dark:border-green-700">
+            <button
+              type="button"
+              onClick={() => {
+                setSavingsTargetType('account');
+                setSavingsTargetId('');
+              }}
+              className={`flex-1 py-2 text-sm font-medium transition-colors ${
+                savingsTargetType === 'account'
+                  ? 'bg-green-600 text-white'
+                  : 'bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300'
+              }`}
+            >
+              Sparkonto
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSavingsTargetType('stock');
+                setSavingsTargetId('');
+              }}
+              className={`flex-1 py-2 text-sm font-medium transition-colors ${
+                savingsTargetType === 'stock'
+                  ? 'bg-green-600 text-white'
+                  : 'bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300'
+              }`}
+            >
+              Aktie/ETF
+            </button>
+          </div>
+
+          {/* Ziel-Auswahl */}
+          {savingsTargetType === 'account' ? (
+            <select
+              value={savingsTargetId}
+              onChange={e => setSavingsTargetId(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+            >
+              <option value="">Konto auswählen...</option>
+              {accounts.filter(a => a.isActive && (a.type === 'savings' || a.id !== accountId)).map(account => (
+                <option key={account.id} value={account.id}>
+                  {account.name} ({account.type === 'savings' ? 'Sparkonto' : account.type})
+                </option>
+              ))}
+            </select>
+          ) : (
+            <select
+              value={savingsTargetId}
+              onChange={e => setSavingsTargetId(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+            >
+              <option value="">Aktie/ETF auswählen...</option>
+              {stocks.map(stock => (
+                <option key={stock.id} value={stock.id}>
+                  {stock.name} ({stock.isin})
+                </option>
+              ))}
+            </select>
+          )}
+
+          {stocks.length === 0 && savingsTargetType === 'stock' && (
+            <p className="text-xs text-gray-500 dark:text-gray-400">
+              Noch keine Aktien im Portfolio. Füge zuerst eine Aktie hinzu.
+            </p>
+          )}
         </div>
       )}
 

@@ -111,7 +111,9 @@ export default function BudgetOverview({ budgets, transactions, onUpdate }: Budg
       setFormPeriod(budget.period);
     } else {
       setEditingBudget(null);
-      setFormCategory('food');
+      // Erste verfügbare Kategorie auswählen, nicht immer 'food'
+      const firstAvailable = categoriesWithoutBudget[0]?.id || 'food';
+      setFormCategory(firstAvailable);
       setFormLimit('');
       setFormPeriod('monthly');
     }
